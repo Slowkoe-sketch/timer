@@ -2,427 +2,700 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Timers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sudoku 15★ Kladblok</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e293b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku Kladblok">
+
 <style>
-  * {
+* {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
     margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-weight: normal;
-  }
-
-  body {
-    background: #0f172a;
-    color: #f8fafc;
+    padding: 12px 8px 24px;
     min-height: 100vh;
-    padding: 14px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    user-select: none;
-  }
+    background: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #0f172a;
+}
 
-  .app-header {
+.toolbar {
     width: 100%;
-    max-width: 380px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    padding: 0 4px;
-  }
-
-  .app-title {
-    font-size: 14px;
-    color: #94a3b8;
-  }
-
-  .btn-add-main {
-    background: #3b82f6;
-    color: white;
-    border: none;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    font-size: 18px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .timer-grid {
-    width: 100%;
-    max-width: 380px;
+    max-width: 460px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-  }
-
-  .timer-row {
-    position: relative;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: transform 0.15s ease, background-color 0.2s ease;
-    cursor: grab;
-    touch-action: none;
-    overflow: hidden;
-  }
-
-  .progress-bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 0%;
-    background: rgba(56, 189, 248, 0.12);
-    pointer-events: none;
-    transition: width 0.3s linear;
-  }
-
-  .timer-row.dragging {
-    opacity: 0.5;
-    background: #334155;
-  }
-
-  .timer-label {
-    position: relative;
-    z-index: 1;
-    font-size: 12px;
-    color: #94a3b8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: left;
-    flex: 1;
-    padding-right: 8px;
-  }
-
-  .timer-controls {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
     gap: 10px;
-  }
+    margin-bottom: 12px;
+}
 
-  .timer-time {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 14px;
-    color: #38bdf8;
-    letter-spacing: -0.3px;
-    text-align: right;
-    min-width: 55px;
-  }
-
-  .timer-actions {
-    display: flex;
-    align-items: center;
+/* Cijferlagen 1-9 */
+.layer-bar {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
     gap: 4px;
-  }
+}
 
-  .btn {
-    border: none;
-    border-radius: 4px;
-    padding: 5px 8px;
-    font-size: 10px;
+.layer-btn {
+    padding: 8px 0;
+    font-size: 14px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: #334155;
     cursor: pointer;
-    text-transform: uppercase;
-  }
+    position: relative;
+}
 
-  .btn-start { background: #0369a1; color: #e0f2fe; }
-  .btn-pause { background: #b45309; color: #fef3c7; }
-  .btn-reset { background: #334155; color: #94a3b8; padding: 5px 6px; }
-  .btn-del   { background: transparent; color: #64748b; padding: 2px 4px; font-size: 12px; }
-  .btn-del:hover { color: #ef4444; }
+.layer-btn.has-data::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #3b82f6;
+}
 
-  .warning { border-color: #f59e0b; background: #271e0c; }
-  .warning .progress-bg { background: rgba(245, 158, 11, 0.18); }
-  .warning .timer-time { color: #fbbf24; }
+.layer-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: white;
+}
 
-  .finished { border-color: #ef4444; background: #291215; animation: blink 0.6s infinite alternate; }
-  .finished .progress-bg { width: 100% !important; background: rgba(239, 68, 68, 0.25); }
-  .finished .timer-time { color: #f87171; }
+.layer-btn.active.has-data::after {
+    background: #38bdf8;
+}
 
-  @keyframes blink {
-    from { border-color: #ef4444; }
-    to { border-color: transparent; }
-  }
-
-  .modal-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(15, 23, 42, 0.85);
+/* Modus & Acties rij */
+.mode-row {
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
-    z-index: 100;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
+    gap: 6px;
+}
 
-  .modal-overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-  }
+.pill-group {
+    display: flex;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+}
 
-  .modal-content {
+.pill-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+}
+
+.pill-btn.active {
+    background: white;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+.action-btn {
+    padding: 7px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+.action-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.action-btn.active-toggle {
     background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 16px;
-    width: 90%;
-    max-width: 320px;
+    border-color: #1e293b;
+    color: white;
+}
+
+/* Kleurenpalet & Tools */
+.palette-row {
     display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
 
-  .modal-title {
-    font-size: 13px;
-    color: #f8fafc;
-    text-align: center;
-  }
-
-  .modal-input {
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 6px;
-    color: #fff;
-    padding: 8px;
-    font-size: 13px;
-    outline: none;
-    width: 100%;
-  }
-
-  .wheels-container {
+.color-picker {
     display: flex;
-    justify-content: center;
     gap: 8px;
     align-items: center;
-  }
+}
 
-  .wheel-group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .wheel-label {
-    font-size: 10px;
-    color: #64748b;
-  }
-
-  .wheel {
-    height: 110px;
-    width: 65px;
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 6px;
-    overflow-y: scroll;
-    scroll-snap-type: y mandatory;
-    scrollbar-width: none;
-  }
-
-  .wheel::-webkit-scrollbar {
-    display: none;
-  }
-
-  .wheel-inner {
-    padding: 38px 0;
-  }
-
-  .wheel-item {
-    height: 34px;
+.tool-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    cursor: pointer;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
-    color: #94a3b8;
-    scroll-snap-align: center;
-    cursor: pointer;
-  }
-
-  .wheel-item.selected {
-    color: #38bdf8;
+    font-weight: 800;
     font-size: 16px;
-  }
+    box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+    background: white;
+    color: #1e293b;
+}
 
-  .modal-buttons {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
-  }
+.tool-btn.active {
+    border-color: #0f172a;
+    transform: scale(1.1);
+}
 
-  .modal-btn {
-    flex: 1;
-    padding: 8px;
-    border-radius: 6px;
-    border: none;
-    font-size: 12px;
+.btn-blue { background: #3b82f6; }
+.btn-green { background: #22c55e; }
+.btn-red { background: #ef4444; }
+.btn-amber { background: #f59e0b; }
+.btn-blocked { background: #94a3b8; color: white; font-size: 12px; }
+.btn-elim { background: #ffffff; border: 1.5px solid #cbd5e1; color: #dc2626; }
+
+/* Potloodcijfer-kiezer (alleen zichtbaar in Cijfermodus) */
+.digit-pad {
+    display: none;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+}
+
+.digit-pad.visible {
+    display: grid;
+}
+
+.digit-btn {
+    padding: 8px 0;
+    font-size: 15px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: #0f172a;
     cursor: pointer;
-    text-transform: uppercase;
-  }
+}
 
-  .btn-cancel { background: #334155; color: #94a3b8; }
-  .btn-confirm { background: #3b82f6; color: white; }
-  .btn-danger { background: #ef4444; color: white; }
+.digit-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: white;
+}
+
+.digit-btn.strike-mode.active {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+/* Sudoku Raster */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(9, min(10.4vw, 50px));
+    grid-template-rows: repeat(9, min(10.4vw, 50px));
+    background: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.cell {
+    border: 1px solid #cbd5e1;
+    background: white;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Enkele kleuren */
+.cell[data-colors="blue"] { background: #60a5fa; }
+.cell[data-colors="green"] { background: #4ade80; }
+.cell[data-colors="red"] { background: #f87171; }
+.cell[data-colors="amber"] { background: #fbbf24; }
+.cell[data-blocked="true"] { background: #cbd5e1 !important; }
+
+/* 2-kleuren combinaties (diagonaal) */
+.cell[data-colors="blue,green"] { background: linear-gradient(135deg, #60a5fa 50%, #4ade80 50%); }
+.cell[data-colors="blue,red"] { background: linear-gradient(135deg, #60a5fa 50%, #f87171 50%); }
+.cell[data-colors="blue,amber"] { background: linear-gradient(135deg, #60a5fa 50%, #fbbf24 50%); }
+.cell[data-colors="green,red"] { background: linear-gradient(135deg, #4ade80 50%, #f87171 50%); }
+.cell[data-colors="green,amber"] { background: linear-gradient(135deg, #4ade80 50%, #fbbf24 50%); }
+.cell[data-colors="red,amber"] { background: linear-gradient(135deg, #f87171 50%, #fbbf24 50%); }
+
+/* Eliminatiekruisje */
+.cell[data-elim="true"]::before {
+    content: "✕";
+    position: absolute;
+    font-size: min(6vw, 26px);
+    font-weight: 800;
+    color: rgba(185, 28, 28, 0.85);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Overzicht stipjes bij 'Alles' laag */
+.layer-dots {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    color: #0f172a;
+    pointer-events: none;
+}
+
+/* 3x3 Mini-raster voor potloodcijfers */
+.notes-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 1px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.note-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: min(2.6vw, 11px);
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.note-num.struck {
+    color: #dc2626;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+}
+
+/* Onderste knoppen: Snapshot & Wissen */
+.controls-bottom {
+    width: 100%;
+    max-width: 460px;
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.btn-bottom {
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-save { background: #0f172a; color: white; }
+.btn-restore { background: #3b82f6; color: white; }
+.btn-restore:disabled { background: #94a3b8; opacity: 0.5; cursor: default; }
+.btn-clear-layer { background: #e2e8f0; color: #1e293b; }
+.btn-clear-all { background: #fee2e2; color: #b91c1c; }
 </style>
 </head>
+
 <body>
 
-<div class="app-header">
-  <span class="app-title">Timers</span>
-  <button class="btn-add-main" onclick="openModal()">+</button>
+<div class="toolbar">
+    <!-- Cijferlagen -->
+    <div class="layer-bar" id="layerBar"></div>
+
+    <!-- Modus wisselen + Undo -->
+    <div class="mode-row">
+        <div class="pill-group">
+            <button id="modeColorBtn" class="pill-btn active" onclick="setInputMode('color')">Kleuren</button>
+            <button id="modeNoteBtn" class="pill-btn" onclick="setInputMode('note')">Potlood 1–9</button>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+            <button id="dualModeBtn" class="action-btn" onclick="toggleDualMode()">2-kleur: uit</button>
+            <button id="undoBtn" class="action-btn" onclick="undo()" disabled>↶ Undo</button>
+        </div>
+    </div>
+
+    <!-- Kleurenpalet (zichtbaar in Kleurmodus) -->
+    <div class="palette-row" id="colorPaletteRow">
+        <div class="color-picker">
+            <button class="tool-btn btn-blue active" data-tool="blue" onclick="setTool('blue', this)" aria-label="Blauw"></button>
+            <button class="tool-btn btn-green" data-tool="green" onclick="setTool('green', this)" aria-label="Groen"></button>
+            <button class="tool-btn btn-red" data-tool="red" onclick="setTool('red', this)" aria-label="Rood"></button>
+            <button class="tool-btn btn-amber" data-tool="amber" onclick="setTool('amber', this)" aria-label="Geel"></button>
+            <button class="tool-btn btn-elim" data-tool="elim" onclick="setTool('elim', this)" aria-label="Eliminatie">✕</button>
+            <button class="tool-btn btn-blocked" data-tool="blocked" onclick="setTool('blocked', this)" aria-label="Bezet vakje">■</button>
+        </div>
+    </div>
+
+    <!-- Cijferkiezer (zichtbaar in Potloodmodus) -->
+    <div class="digit-pad" id="digitPad"></div>
 </div>
 
-<div id="grid" class="timer-grid"></div>
+<div id="grid" class="grid"></div>
 
-<div id="modal" class="modal-overlay">
-  <div class="modal-content">
-    <div class="modal-title">Nieuwe timer</div>
-    <input type="text" id="modal-label" class="modal-input" placeholder="Naam timer..." maxlength="20">
-    
-    <div class="wheels-container">
-      <div class="wheel-group">
-        <span class="wheel-label">uur</span>
-        <div class="wheel" id="wheel-hour"><div class="wheel-inner" id="inner-hour"></div></div>
-      </div>
-      <div class="wheel-group">
-        <span class="wheel-label">min</span>
-        <div class="wheel" id="wheel-min"><div class="wheel-inner" id="inner-min"></div></div>
-      </div>
-      <div class="wheel-group">
-        <span class="wheel-label">sec</span>
-        <div class="wheel" id="wheel-sec"><div class="wheel-inner" id="inner-sec"></div></div>
-      </div>
-    </div>
-
-    <div class="modal-buttons">
-      <button class="modal-btn btn-cancel" onclick="closeModal()">Annuleren</button>
-      <button class="modal-btn btn-confirm" onclick="confirmAddTimer()">Toevoegen</button>
-    </div>
-  </div>
-</div>
-
-<div id="delete-modal" class="modal-overlay">
-  <div class="modal-content">
-    <div class="modal-title" id="delete-msg">Weet je zeker dat je deze timer wilt verwijderen?</div>
-    <div class="modal-buttons">
-      <button class="modal-btn btn-cancel" onclick="closeDeleteModal()">Nee</button>
-      <button class="modal-btn btn-danger" onclick="confirmDelete()">Ja, verwijder</button>
-    </div>
-  </div>
+<div class="controls-bottom">
+    <button class="btn-bottom btn-save" onclick="saveSnapshot()">📌 Punt opslaan</button>
+    <button id="restoreBtn" class="btn-bottom btn-restore" onclick="restoreSnapshot()" disabled>↩ Herstel punt</button>
+    <button class="btn-bottom btn-clear-layer" onclick="clearCurrentLayer()">Laag wissen</button>
+    <button class="btn-bottom btn-clear-all" onclick="clearAll()">Alles wissen</button>
 </div>
 
 <script>
-let count = 0;
-let timersList = [];
-let activeIntervals = {};
-let postFinishedTimeouts = {};
-let timerToDelete = null;
+const STORAGE_KEY = "sudoku_15star_scratchpad_v1";
+const colorOrder = ["blue", "green", "red", "amber"];
 
-window.onload = function() {
-  initWheels();
-  const saved = localStorage.getItem("saved_timers");
-  if (saved) {
+// State: 81 vakjes. Per vakje: blocked, notes (1..9: 'on'|'struck'), layers ('all'|'1'..'9': { colors:[], elim:bool })
+function createEmptyState() {
+    return Array.from({ length: 81 }, () => ({
+        blocked: false,
+        notes: {},
+        layers: {}
+    }));
+}
+
+let state = createEmptyState();
+let history = [];
+let snapshot = null;
+
+let activeLayer = "1"; // "all" of "1".."9"
+let inputMode = "color"; // "color" of "note"
+let currentTool = "blue"; // "blue","green","red","amber","elim","blocked"
+let dualMode = false;
+let activeNoteDigit = "1";
+let noteStrikeMode = false;
+
+const gridEl = document.getElementById("grid");
+const layerBarEl = document.getElementById("layerBar");
+const digitPadEl = document.getElementById("digitPad");
+const undoBtn = document.getElementById("undoBtn");
+const restoreBtn = document.getElementById("restoreBtn");
+const dualModeBtn = document.getElementById("dualModeBtn");
+
+// Laad opgeslagen staat uit localStorage
+function loadFromStorage() {
     try {
-      timersList = JSON.parse(saved);
-      timersList.forEach(t => {
-        if (typeof t.total !== 'number' || isNaN(t.total)) t.total = 300;
-        if (typeof t.rem !== 'number' || isNaN(t.rem)) t.rem = t.total;
-        if (typeof t.running !== 'boolean') t.running = false;
-        
-        if (t.running && t.endTime) {
-          const remainingSecs = Math.round((t.endTime - Date.now()) / 1000);
-          if (remainingSecs <= 0) {
-            t.rem = 0;
-            t.running = false;
-          } else {
-            t.rem = remainingSecs;
-          }
-        }
-      });
-    } catch(e) {
-      timersList = [];
-    }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = JSON.parse(saved);
+    } catch (e) {}
+}
+
+function saveToStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+}
+
+function pushHistory() {
+    history.push(JSON.stringify(state));
+    if (history.length > 40) history.shift();
+    undoBtn.disabled = false;
+}
+
+function undo() {
+    if (history.length === 0) return;
+    state = JSON.parse(history.pop());
+    undoBtn.disabled = history.length === 0;
+    saveToStorage();
     renderAll();
-  }
-};
-
-function initWheels() {
-  populateWheel('inner-hour', 24, 0);
-  populateWheel('inner-min', 60, 5);
-  populateWheel('inner-sec', 60, 0);
 }
 
-function populateWheel(containerId, maxVal, defaultVal) {
-  const container = document.getElementById(containerId);
-  container.innerHTML = '';
-  for (let i = 0; i < maxVal; i++) {
-    const item = document.createElement('div');
-    item.className = `wheel-item ${i === defaultVal ? 'selected' : ''}`;
-    item.innerText = i.toString().padStart(2, '0');
-    item.dataset.value = i;
-    container.appendChild(item);
-  }
-  const wheel = container.parentElement;
-  wheel.scrollTop = defaultVal * 34;
+function saveSnapshot() {
+    snapshot = JSON.stringify(state);
+    restoreBtn.disabled = false;
+    restoreBtn.textContent = "↩ Herstel punt ✓";
+    setTimeout(() => { restoreBtn.textContent = "↩ Herstel punt"; }, 1200);
+}
 
-  wheel.addEventListener('scroll', () => {
-    const index = Math.round(wheel.scrollTop / 34);
-    const items = container.querySelectorAll('.wheel-item');
-    items.forEach((it, idx) => {
-      if (idx === index) it.classList.add('selected');
-      else it.classList.remove('selected');
+function restoreSnapshot() {
+    if (!snapshot) return;
+    pushHistory();
+    state = JSON.parse(snapshot);
+    saveToStorage();
+    renderAll();
+}
+
+// Bouw bovenste laagknoppen (1..9 + Alles)
+function buildLayerBar() {
+    layerBarEl.innerHTML = "";
+    const layers = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "all"];
+    layers.forEach(l => {
+        const btn = document.createElement("button");
+        btn.className = "layer-btn" + (activeLayer === l ? " active" : "");
+        btn.dataset.layer = l;
+        btn.textContent = l === "all" ? "Alles" : l;
+        btn.onclick = () => {
+            activeLayer = l;
+            if (l !== "all") activeNoteDigit = l;
+            updateDigitPadUI();
+            renderAll();
+        };
+        layerBarEl.appendChild(btn);
     });
-  });
 }
 
-function getWheelValue(wheelId) {
-  const wheel = document.getElementById(wheelId);
-  return Math.round(wheel.scrollTop / 34);
+// Bouw potloodcijfer-knoppen (1..9 + Doorstrepen)
+function buildDigitPad() {
+    digitPadEl.innerHTML = "";
+    for (let d = 1; d <= 9; d++) {
+        const btn = document.createElement("button");
+        btn.className = "digit-btn";
+        btn.dataset.digit = String(d);
+        btn.textContent = d;
+        btn.onclick = () => {
+            activeNoteDigit = String(d);
+            updateDigitPadUI();
+        };
+        digitPadEl.appendChild(btn);
+    }
+    const strikeBtn = document.createElement("button");
+    strikeBtn.className = "digit-btn strike-mode";
+    strikeBtn.id = "noteStrikeBtn";
+    strikeBtn.textContent = "✕";
+    strikeBtn.title = "Kandidaat doorstrepen";
+    strikeBtn.onclick = () => {
+        noteStrikeMode = !noteStrikeMode;
+        updateDigitPadUI();
+    };
+    digitPadEl.appendChild(strikeBtn);
+    updateDigitPadUI();
 }
 
-function openModal() {
-  document.getElementById('modal').classList.add('active');
-  document.getElementById('modal-label').value = `Timer ${++count}`;
+function updateDigitPadUI() {
+    document.querySelectorAll(".digit-btn[data-digit]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.digit === activeNoteDigit);
+    });
+    const strikeBtn = document.getElementById("noteStrikeBtn");
+    if (strikeBtn) strikeBtn.classList.toggle("active", noteStrikeMode);
 }
 
-function closeModal() {
-  document.getElementById('modal').classList.remove('active');
+function setInputMode(mode) {
+    inputMode = mode;
+    document.getElementById("modeColorBtn").classList.toggle("active", mode === "color");
+    document.getElementById("modeNoteBtn").classList.toggle("active", mode === "note");
+    document.getElementById("colorPaletteRow").style.display = mode === "color" ? "flex" : "none";
+    digitPadEl.classList.toggle("visible", mode === "note");
+    dualModeBtn.style.visibility = mode === "color" ? "visible" : "hidden";
 }
 
-function confirmAddTimer() {
-  const labelInput = document.getElementById('modal-label');
-  const label = labelInput.value.trim() || `Timer ${count}`;
-  
-  const h = getWheelValue('wheel-hour');
-  const m = getWheelValue('wheel-min');
-  const s = getWheelValue('wheel-sec');
+function setTool(tool, btnEl) {
+    currentTool = tool;
+    document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+    btnEl.classList.add("active");
+}
 
-  const total = (h * 3600) + (m * 60) + s;
-  if (total <= 0) return;
+function toggleDualMode() {
+    dualMode = !dualMode;
+    dualModeBtn.classList.toggle("active-toggle", dualMode);
+    dualModeBtn.textContent = dualMode ? "2-kleur: aan" : "2-kleur: uit";
+}
 
-  const timerObj = {
-    id: Date.now(),
-    label: label,
-    total: total,
-    rem: total,
-    running: false,
-    endTime: null
-  };
+// Bouw het 9x9 raster
+function buildGrid() {
+    gridEl.innerHTML = "";
+    for (let i = 0; i < 81; i++) {
+        const row = Math.floor(i / 9);
+        const col = i % 9;
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.index = i;
 
-  timersList.push(timerObj);
+        if (row === 0) cell.style.borderTop = "3px solid #0f172a";
+        if (row === 8) cell.style.borderBottom = "3px solid #0f172a";
+        if (col === 0) cell.style.borderLeft = "3px solid #0f172a";
+        if (col === 8) cell.style.borderRight = "3px solid #0f172a";
+        if (col === 2 || col === 5) cell.style.borderRight = "3px solid #0f172a";
+        if (row === 2 || row === 5) cell.style.borderBottom = "3px solid #0f172a";
+
+        cell.addEventListener("click", () => handleCellClick(i));
+        gridEl.appendChild(cell);
+    }
+}
+
+function handleCellClick(idx) {
+    pushHistory();
+    const cellData = state[idx];
+
+    if (inputMode === "note") {
+        if (cellData.blocked) return;
+        const current = cellData.notes[activeNoteDigit];
+        if (!noteStrikeMode) {
+            if (current === "on") delete cellData.notes[activeNoteDigit];
+            else cellData.notes[activeNoteDigit] = "on";
+        } else {
+            if (current === "struck") cellData.notes[activeNoteDigit] = "on";
+            else cellData.notes[activeNoteDigit] = "struck";
+        }
+    } else {
+        if (currentTool === "blocked") {
+            cellData.blocked = !cellData.blocked;
+        } else {
+            if (cellData.blocked) return;
+            if (!cellData.layers[activeLayer]) {
+                cellData.layers[activeLayer] = { colors: [], elim: false };
+            }
+            const layerObj = cellData.layers[activeLayer];
+
+            if (currentTool === "elim") {
+                layerObj.elim = !layerObj.elim;
+            } else {
+                let cols = layerObj.colors || [];
+                if (!dualMode) {
+                    if (cols.length === 1 && cols[0] === currentTool) {
+                        cols = [];
+                    } else {
+                        cols = [currentTool];
+                    }
+                } else {
+                    if (cols.includes(currentTool)) {
+                        cols = cols.filter(c => c !== currentTool);
+                    } else {
+                        if (cols.length >= 2) cols.shift();
+                        cols.push(currentTool);
+                    }
+                }
+                layerObj.colors = colorOrder.filter(c => cols.includes(c));
+            }
+        }
+    }
+
+    saveToStorage();
+    renderAll();
+}
+
+function renderAll() {
+    // Update laag-indicatoren (puntje als laag data bevat)
+    document.querySelectorAll(".layer-btn").forEach(btn => {
+        const l = btn.dataset.layer;
+        btn.classList.toggle("active", l === activeLayer);
+        const hasData = state.some(c => {
+            const ld = c.layers[l];
+            return ld && ((ld.colors && ld.colors.length > 0) || ld.elim);
+        });
+        btn.classList.toggle("has-data", hasData);
+    });
+
+    // Update alle 81 cellen
+    const cells = gridEl.children;
+    for (let i = 0; i < 81; i++) {
+        const cellEl = cells[i];
+        const cellData = state[i];
+        cellEl.innerHTML = "";
+        cellEl.removeAttribute("data-colors");
+        cellEl.removeAttribute("data-elim");
+        cellEl.removeAttribute("data-blocked");
+
+        if (cellData.blocked) {
+            cellEl.dataset.blocked = "true";
+            continue;
+        }
+
+        // Kleuren & eliminaties van actieve laag
+        const layerObj = cellData.layers[activeLayer];
+        if (layerObj) {
+            if (layerObj.colors && layerObj.colors.length > 0) {
+                cellEl.dataset.colors = layerObj.colors.join(",");
+            }
+            if (layerObj.elim) {
+                cellEl.dataset.elim = "true";
+            }
+        }
+
+        // In 'Alles'-laag: toon welke cijferlagen (1-9) op dit vakje gemarkeerd zijn
+        if (activeLayer === "all") {
+            const markedDigits = [];
+            for (let d = 1; d <= 9; d++) {
+                const ld = cellData.layers[String(d)];
+                if (ld && ((ld.colors && ld.colors.length > 0) || ld.elim)) {
+                    markedDigits.push(d);
+                }
+            }
+            if (markedDigits.length > 0) {
+                const badge = document.createElement("div");
+                badge.className = "layer-dots";
+                badge.textContent = markedDigits.join(" ");
+                cellEl.appendChild(badge);
+            }
+        }
+
+        // Potloodcijfers renderen
+        const noteKeys = Object.keys(cellData.notes);
+        if (noteKeys.length > 0) {
+            const notesGrid = document.createElement("div");
+            notesGrid.className = "notes-grid";
+            for (let d = 1; d <= 9; d++) {
+                const span = document.createElement("span");
+                span.className = "note-num";
+                const status = cellData.notes[String(d)];
+                if (status) {
+                    span.textContent = d;
+                    if (status === "struck") span.classList.add("struck");
+                }
+                notesGrid.appendChild(span);
+            }
+            cellEl.appendChild(notesGrid);
+        }
+    }
+}
+
+function clearCurrentLayer() {
+    pushHistory();
+    state.forEach(c => {
+        delete c.layers[activeLayer];
+    });
+    saveToStorage();
+    renderAll();
+}
+
+function clearAll() {
+    pushHistory();
+    state = createEmptyState();
+    saveToStorage();
+    renderAll();
+}
+
+// Init
+loadFromStorage();
+buildLayerBar();
+buildDigitPad();
+buildGrid();
+renderAll();
+</script>
+
+</body>
+</html>
+timerObj);
   saveToStorage();
   renderAll();
   closeModal();
